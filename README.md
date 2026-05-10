@@ -1,9 +1,21 @@
-# MAviS-Chat をローカル / conda 環境で動かす手順
+# MAviS-Chat 動作補助リポジトリ
 
-この手順は、`MAviS-Chat` をローカルの conda 環境で動かすためのセットアップメモです。
+このリポジトリは、[yevheniia-uv/MAviS](https://github.com/yevheniia-uv/MAviS) で公開されている **MAviS-Chat** をローカルの conda 環境で動かすための **補助スクリプト集** です。
 
-`MAviS-Chat` は単体のフルモデルではなく、`openbmb/MiniCPM-o-2_6` をベースモデルとして使う LoRA adapter です。  
-そのため、推論時は **ベースモデルを明示的にロードし、その上に MAviS-Chat の adapter を載せる**形にします。
+`MAviS-Chat` 単体はフルモデルではなく、`openbmb/MiniCPM-o-2_6` をベースモデルとして使う **LoRA adapter** です。  
+そのため、推論時は **ベースモデルを明示的にロードし、その上に MAviS-Chat の adapter を載せる**形にする必要があります。本リポジトリは、その典型的なロード手順と、画像／音声入力の最小推論サンプルを提供します。
+
+## このリポジトリに含まれるもの
+
+| ファイル | 用途 |
+| --- | --- |
+| `run_image.py` | 画像入力に対する MAviS-Chat の推論サンプル |
+| `run_audio.py` | 音声入力に対する MAviS-Chat の推論サンプル |
+| `bird.jpg`    | 画像推論の動作確認用サンプル画像 |
+| `test.wav`    | 音声推論の動作確認用サンプル音声 |
+| `README.md`   | 本手順書 |
+
+`MAviS-Chat` の adapter 本体（`adapter_model.safetensors` 等）は本リポジトリには含まれていません。後述の手順で本家リポジトリから取得してください。
 
 ---
 
@@ -40,25 +52,37 @@ sudo apt-get update
 sudo apt-get install -y git-lfs wget
 git lfs install
 
+# 本リポジトリ（補助スクリプト）の取得
 mkdir -p ~/BirdModel
 cd ~/BirdModel
+git clone <this-repo-url> MAviS
+cd MAviS
 
+# MAviS-Chat 本家リポジトリの取得（adapter 本体）
 git clone https://github.com/yevheniia-uv/MAviS.git
 cd MAviS/MAviS-Chat
 git lfs pull
-
-cd ~/BirdModel
-
-wget https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Kolkrabe.jpg/250px-Kolkrabe.jpg -O bird.jpg
+cd ../..
 ```
 
-次に、`run_image.py` を実行します。
+サンプル画像／音声は本リポジトリに同梱されています（`bird.jpg`, `test.wav`）。
+
+画像推論：
 
 ```bash
-cd ~/BirdModel
+cd ~/BirdModel/MAviS
 conda activate mavis-chat
 
 python run_image.py bird.jpg
+```
+
+音声推論：
+
+```bash
+cd ~/BirdModel/MAviS
+conda activate mavis-chat
+
+python run_audio.py test.wav
 ```
 
 ---
@@ -67,7 +91,7 @@ python run_image.py bird.jpg
 
 以下のような環境を想定しています。
 
-```bash
+```text
 Ubuntu 22.04 などの Linux
 NVIDIA GPU
 CUDA 12.x
@@ -121,7 +145,7 @@ pip install \
   numpy
 ```
 
-追加で、MiniCPM-o 系で必要になりやすい依存も入れます。
+追加で、MiniCPM-o 系で必要になりやすい依存も入れます（音声入力を扱う `run_audio.py` でも使います）。
 
 ```bash
 pip install \
@@ -135,22 +159,34 @@ pip install \
 
 ---
 
-### 4. MAviS リポジトリの取得
+### 4. 本リポジトリ（補助スクリプト）の取得
 
-`adapter_model.safetensors` を取得するため、`git-lfs` を使います。
+`run_image.py` / `run_audio.py` 等を含む本リポジトリを取得します。
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y git-lfs wget
-
 git lfs install
-```
 
-作業ディレクトリへ移動して、リポジトリを clone します。
-
-```bash
 mkdir -p ~/BirdModel
 cd ~/BirdModel
+
+git clone <this-repo-url> MAviS
+cd MAviS
+```
+
+> `<this-repo-url>` は本リポジトリの clone URL に置き換えてください。
+
+---
+
+### 5. MAviS-Chat 本家リポジトリの取得（adapter 本体）
+
+`adapter_model.safetensors` を取得するため、`git-lfs` を使います。
+
+本リポジトリ直下で、本家 MAviS を clone します。
+
+```bash
+cd ~/BirdModel/MAviS
 
 git clone https://github.com/yevheniia-uv/MAviS.git
 cd MAviS/MAviS-Chat
@@ -166,22 +202,28 @@ ls -lh adapter_model.safetensors
 
 ---
 
-### 5. サンプル画像の取得
+### 6. サンプルデータ
 
-動作確認用に、Wikimedia Commons からサンプル画像を取得します。
+動作確認用のサンプルは本リポジトリに同梱されています。
+
+* `bird.jpg` … 画像推論用サンプル（Wikimedia Commons から取得した鳥画像）
+* `test.wav` … 音声推論用サンプル
+
+別の画像で試す場合は、たとえば以下のように追加で取得できます。
 
 ```bash
-cd ~/BirdModel
-
-wget https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Kolkrabe.jpg/250px-Kolkrabe.jpg -O bird.jpg
+cd ~/BirdModel/MAviS
+wget https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Kolkrabe.jpg/250px-Kolkrabe.jpg -O kolkrabe.jpg
 ```
 
 ---
 
 ### 7. 推論の実行
 
+#### 7.1 画像推論（`run_image.py`）
+
 ```bash
-cd ~/BirdModel
+cd ~/BirdModel/MAviS
 conda activate mavis-chat
 
 python run_image.py bird.jpg
@@ -209,27 +251,62 @@ Running inference...
 mean: 0.5 shape: ()
 std: 0.5 shape: ()
 ```
-本来は[0.5, 0.5, 0.5]ですが，現状内部で３チャンネルに拡張されてしまうので，
-バグ回避のためこのようにしています
+
+本来は `[0.5, 0.5, 0.5]` ですが、現状内部で 3 チャンネルに拡張されてしまうため、バグ回避のためスカラーにしています（詳細は後述の注意事項を参照）。
+
+#### 7.2 音声推論（`run_audio.py`）
+
+```bash
+cd ~/BirdModel/MAviS
+conda activate mavis-chat
+
+python run_audio.py test.wav
+```
+
+`run_audio.py` では以下のような流れで動作します。
+
+* base model を `init_vision=False, init_audio=True, init_tts=False` でロード
+* `librosa` で 16 kHz / モノラルに統一して読み込み
+* `model.chat()` に音声配列とプロンプトを渡し、テキスト応答を生成（`generate_audio=False`）
+
+正常に進む場合、以下のようなログが出ます。
+
+```text
+Loading base model...
+Loading MAviS LoRA adapter...
+Loading tokenizer from BASE model...
+Loading audio...
+audio shape: (N,)
+sampling rate: 16000
+Running inference...
+
+=== MAviS-Chat audio output ===
+...
+```
+
 ---
 
 ## ディレクトリ構成の例
 
-この手順では、以下のような構成を想定しています。
+この手順では、以下のような構成を想定しています（外側の `MAviS/` が本リポジトリ、内側の `MAviS/` が本家 MAviS リポジトリです）。
 
 ```text
 ~/BirdModel/
-├── MAviS/
-│   └── MAviS-Chat/
-│       ├── adapter_config.json
-│       ├── adapter_model.safetensors
-│       ├── tokenizer_config.json
-│       └── ...
-├── bird.jpg
-└── run_image.py
+└── MAviS/                       # ← 本リポジトリ（補助スクリプト）
+    ├── README.md
+    ├── run_image.py
+    ├── run_audio.py
+    ├── bird.jpg
+    ├── test.wav
+    └── MAviS/                   # ← 本家 MAviS リポジトリ（git clone したもの）
+        └── MAviS-Chat/
+            ├── adapter_config.json
+            ├── adapter_model.safetensors
+            ├── tokenizer_config.json
+            └── ...
 ```
 
-この場合、`run_image.py` から見た adapter の相対パスは以下になります。
+この場合、`run_image.py` / `run_audio.py` から見た adapter の相対パスは以下になります。
 
 ```python
 ADAPTER_PATH = "./MAviS/MAviS-Chat/"
@@ -251,7 +328,7 @@ ADAPTER_PATH = "./MAviS/MAviS-Chat/"
 
 この手順では、`adapter_config.json` は基本的に書き換えません。
 
-代わりに、`run_image.py` 内で以下のように base model を明示的にロードします。
+代わりに、`run_image.py` / `run_audio.py` 内で以下のように base model を明示的にロードします。
 
 ```python
 BASE_MODEL_ID = "openbmb/MiniCPM-o-2_6"
@@ -274,6 +351,8 @@ model = PeftModel.from_pretrained(
 ```
 
 先に base model をロードしてから adapter を載せるため、通常は `adapter_config.json` の `base_model_name_or_path` を変更する必要はありません。
+
+なお、`run_audio.py` のように音声を扱う場合は `init_vision=False, init_audio=True` のようにロード時のフラグを切り替えます。
 
 ---
 
@@ -319,7 +398,7 @@ attn_implementation="sdpa"
 
 ---
 
-### `mean/std` の broadcast error について
+### `mean/std` の broadcast error について（画像推論）
 
 以下のようなエラーが出る場合があります。
 
@@ -340,20 +419,29 @@ ip.std = np.array(0.5, dtype=np.float32)
 
 ---
 
+### 音声入力時の注意（音声推論）
+
+* `run_audio.py` は `librosa.load(..., sr=16000, mono=True)` で **16 kHz / モノラル** に変換してから渡しています。サンプリングレートやチャンネル数が異なる音声をそのまま渡すと、モデル側の前処理と合わずに失敗することがあります。
+* 音声入力では `processor` ではなく `tokenizer` を直接渡しています（`AutoTokenizer.from_pretrained(BASE_MODEL_ID, trust_remote_code=True)`）。
+* 応答の音声合成は行わない設定にしています（`generate_audio=False`）。TTS まで使う場合は `init_tts=True` などを別途有効化してください。
+
+---
+
 ## 実装上のポイント
 
 * MAviS-Chat は `openbmb/MiniCPM-o-2_6` 用の LoRA adapter です。
 * `adapter_config.json` は基本的に書き換えません。
-* `run_image.py` 内で base model を明示的に指定します。
+* `run_image.py` / `run_audio.py` 内で base model を明示的に指定します。
 
 ```python
 BASE_MODEL_ID = "openbmb/MiniCPM-o-2_6"
 ADAPTER_PATH = "./MAviS/MAviS-Chat/"
 ```
 
-* base model は以下で読み込みます。
+* base model は以下で読み込みます（画像か音声かでフラグが変わります）。
 
 ```python
+# 画像推論（run_image.py）
 base_model = AutoModel.from_pretrained(
     BASE_MODEL_ID,
     trust_remote_code=True,
@@ -362,6 +450,20 @@ base_model = AutoModel.from_pretrained(
     attn_implementation="sdpa",
     init_vision=True,
     init_audio=False,
+    init_tts=False,
+)
+```
+
+```python
+# 音声推論（run_audio.py）
+base_model = AutoModel.from_pretrained(
+    BASE_MODEL_ID,
+    trust_remote_code=True,
+    torch_dtype=torch.bfloat16,
+    device_map="auto",
+    attn_implementation="sdpa",
+    init_vision=False,
+    init_audio=True,
     init_tts=False,
 )
 ```
@@ -375,18 +477,14 @@ model = PeftModel.from_pretrained(
 )
 ```
 
-* processor は adapter path ではなく、base model から読みます。
+* 画像推論では processor を adapter path ではなく base model から読み、`model.chat()` に明示的に渡します。
 
 ```python
 processor = AutoProcessor.from_pretrained(
     BASE_MODEL_ID,
     trust_remote_code=True,
 )
-```
 
-* `model.chat()` には `processor=processor` を明示的に渡します。
-
-```python
 result = model.chat(
     image=None,
     msgs=msgs,
@@ -395,3 +493,32 @@ result = model.chat(
 )
 ```
 
+* 音声推論では tokenizer を base model から読み、音声配列を `msgs` の `content` に含めて渡します。
+
+```python
+tokenizer = AutoTokenizer.from_pretrained(
+    BASE_MODEL_ID,
+    trust_remote_code=True,
+)
+
+msgs = [
+    {"role": "user", "content": [task_prompt, audio_input]},
+]
+
+result = model.chat(
+    msgs=msgs,
+    tokenizer=tokenizer,
+    sampling=True,
+    max_new_tokens=128,
+    temperature=0.3,
+    generate_audio=False,
+)
+```
+
+---
+
+## ライセンス・クレジット
+
+* 本リポジトリは、`MAviS-Chat` をローカルで動作させるための補助スクリプト集です。
+* `MAviS-Chat` 本体および adapter のライセンス・引用情報は、本家リポジトリ [yevheniia-uv/MAviS](https://github.com/yevheniia-uv/MAviS) を参照してください。
+* ベースモデル `openbmb/MiniCPM-o-2_6` のライセンスについては、Hugging Face 上の該当モデルカードを確認してください。
